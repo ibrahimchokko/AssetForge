@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e8743b'/%3E%3Cpath d='M16 5l3 8 8 3-8 3-3 8-3-8-8-3 8-3z' fill='%23fff'/%3E%3C/svg%3E">
 <title>Asset Forge — AI 3D studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -10,6 +11,8 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="sculpt.js"></script>
+<script src="sculpts.js"></script>
 <style>
 :root{--bg:#1d1d1d;--p1:#262626;--p2:#2e2e2e;--p3:#363636;--line:#3d3d3d;--text:#e6e6e6;--muted:#9b9b9b;--acc:#4a8cff;--org:#ff9f2e;--ok:#5fcf80;--err:#ff6b6b}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px Inter,system-ui,sans-serif;overflow:hidden}
@@ -53,7 +56,7 @@ select,.in{background:#1b1b1b;color:var(--text);border:1px solid #444;border-rad
 #vpwrap{position:relative;min-height:0;overflow:hidden}#vp{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
 .vstat{position:absolute;left:10px;top:8px;color:#bbb;font-size:11.5px;pointer-events:none;text-shadow:0 1px 2px #000}
 #sculptBar{position:absolute;left:10px;top:30px;display:flex;flex-direction:column;gap:5px;background:#1f1f1fe8;border:1px solid #444;border-radius:8px;padding:8px;width:170px}
-#sculptBar .bb{display:grid;grid-template-columns:1fr 1fr;gap:4px}#sculptBar label{display:flex;flex-direction:column;font-size:11.5px;color:#bbb}#sculptBar input[type=range]{accent-color:var(--org)}
+#sculptBar .bb{display:grid;grid-template-columns:1fr 1fr;gap:4px}#sculptBar small{color:#999}#clayNote{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#1f1f1ff2;border:1px solid #555;border-radius:8px;padding:8px 14px;font-weight:600;font-variant-numeric:tabular-nums}#sculptBar label{display:flex;flex-direction:column;font-size:11.5px;color:#bbb}#sculptBar .ck{flex-direction:row;align-items:center;gap:6px}#sculptBar input[type=range]{accent-color:var(--org)}
 #walkPad{position:absolute;right:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,36px);gap:4px}#walkPad button{height:36px;border-radius:7px;border:1px solid #fff3;background:#111c;color:#fff;touch-action:none}
 .timeline{display:grid;grid-template-columns:auto 1fr;background:#232323;border-top:1px solid #111}
 .tlc{display:flex;flex-direction:column;gap:4px;padding:6px 8px;border-right:1px solid #111}.tlc .row{gap:3px}
@@ -131,11 +134,14 @@ select,.in{background:#1b1b1b;color:var(--text);border:1px solid #444;border-rad
         <div class="vstat" id="objCount"></div>
         <div id="sculptBar" style="display:none">
           <b>Sculpt</b>
-          <div class="bb"><button class="tb on" data-brush="draw">Draw</button><button class="tb" data-brush="inflate">Inflate</button><button class="tb" data-brush="smooth">Smooth</button><button class="tb" data-brush="flatten">Flatten</button><button class="tb" data-brush="pinch">Pinch</button><button class="tb" data-brush="grab">Grab</button></div>
-          <label>Radius<input type="range" id="bRad" min="2" max="60" value="12"></label><label>Strength<input type="range" id="bStr" min="5" max="100" value="50"></label>
-          <label style="flex-direction:row;gap:6px"><input type="checkbox" id="bInv"> Invert (or hold Ctrl)</label>
-          <button class="tb" id="bDetail">+ Add detail</button><button class="tb" id="bDone">Done (Tab)</button>
+          <div class="bb"><button class="tb on" data-brush="draw" title="Raise the surface (1)">Draw</button><button class="tb" data-brush="clay" title="Lay flat strips of clay (2)">Clay</button><button class="tb" data-brush="crease" title="Cut a sharp line: wrinkles, seams, muscle edges (3)">Crease</button><button class="tb" data-brush="inflate" title="Puff the surface outwards (4)">Inflate</button><button class="tb" data-brush="smooth" title="Relax bumps. Hold Shift with any brush (5)">Smooth</button><button class="tb" data-brush="flatten" title="Press to a flat plane (6)">Flatten</button><button class="tb" data-brush="scrape" title="Shave off the high spots, like chipped stone (7)">Scrape</button><button class="tb" data-brush="pinch" title="Pull points together to sharpen an edge (8)">Pinch</button><button class="tb" data-brush="grab" title="Move a whole area (9)">Grab</button><button class="tb" data-brush="hook" title="Pull out a horn, a tail or a finger (0)">Hook</button><button class="tb" data-brush="mask" title="Paint an area the other brushes must not touch (-)">Mask</button><button class="tb" id="bClear" title="Clear the mask">No mask</button></div>
+          <label>Size<input type="range" id="bRad" min="2" max="60" value="12"></label><label>Strength<input type="range" id="bStr" min="5" max="100" value="50"></label>
+          <label class="ck"><input type="checkbox" id="bSym" checked> Mirror left and right (X)</label><label class="ck"><input type="checkbox" id="bInv"> Push in (or hold Ctrl)</label>
+          <label>Remesh detail<input type="range" id="bRes" min="50" max="200" value="110"></label>
+          <div class="bb"><button class="tb" id="bRemesh" title="Melt the parts into one even skin">Remesh</button><button class="tb" id="bDetail" title="Four times the triangles">+ Detail</button></div>
+          <small id="bInfo"></small><button class="tb" id="bDone">Done (Tab)</button>
         </div>
+        <div id="clayNote" role="status" style="display:none"></div>
         <div id="walkPad" style="display:none"><span></span><button data-k="w">▲</button><span></span><button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button></div>
       </div>
       <div class="timeline">
@@ -1869,8 +1875,8 @@ function disposeContent(c) { c.traverse(m => { if (m.isMesh || m.isLine || m.isP
 function baseKey(o) { return o.kind === "prim" ? JSON.stringify(o.part) + uiDetail() : o.kind === "mesh" ? o.mesh.v : o.kind === "photo3d" ? JSON.stringify(o.photo) + uiDetail() : ""; }
 function b64(arr) { const u = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
 function unb64(s, T) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); }
-function encodeMesh(g) { const P = g.attributes.position.array, I = g.index.array; return { p: b64(new Float32Array(P)), i: b64(new Uint32Array(I)), uv: g.attributes.uv ? b64(new Float32Array(g.attributes.uv.array)) : null, v: Math.random().toString(36).slice(2) }; }
-function decodeMesh(m) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(unb64(m.p, Float32Array), 3)); if (m.uv) g.setAttribute("uv", new THREE.BufferAttribute(unb64(m.uv, Float32Array), 2)); g.setIndex(new THREE.BufferAttribute(unb64(m.i, Uint32Array), 1)); g.computeVertexNormals(); return g; }
+function encodeMesh(g, normals) { const P = g.attributes.position.array, I = g.index.array; return { p: b64(new Float32Array(P)), i: b64(new Uint32Array(I)), uv: g.attributes.uv ? b64(new Float32Array(g.attributes.uv.array)) : null, n: normals && g.attributes.normal ? b64(new Float32Array(g.attributes.normal.array)) : undefined, v: Math.random().toString(36).slice(2) }; }
+function decodeMesh(m) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(unb64(m.p, Float32Array), 3)); if (m.uv) g.setAttribute("uv", new THREE.BufferAttribute(unb64(m.uv, Float32Array), 2)); g.setIndex(new THREE.BufferAttribute(unb64(m.i, Uint32Array), 1)); if (m.n) g.setAttribute("normal", new THREE.BufferAttribute(unb64(m.n, Float32Array), 3)); else g.computeVertexNormals(); return g; }
 function baseGeometry(o, rt) {
   const D = uiDetail();
   if (o.kind === "prim") return geometryFor(Object.assign({}, o.part), D);
@@ -1890,7 +1896,7 @@ function evalGeometry(o, rt, guard = new Set()) {
   const sculpting = MODE === "sculpt" && ACTIVE === o.id, mods = sculpting ? [] : (o.mods || []).filter(m => m.on !== false), warn = [];
   let geo;
   if (sculpting) geo = rt.base;
-  else if (!mods.length && (o.kind === "photo3d" || (o.kind === "prim" && o.shade === "auto"))) geo = rt.base;
+  else if (!mods.length && (o.kind === "photo3d" || (o.kind === "mesh" && o.mesh.n && o.shade !== "flat") || (o.kind === "prim" && o.shade === "auto"))) geo = rt.base;
   else {
     let g = o.kind === "mesh" ? rt.base.clone() : weld(rt.base); guard.add(o.id);
     for (const m of mods) { try { g = applyMod(g, m, { warn, target: ref => targetGeo(o, ref, guard), toParent: () => localMatrix(o.t) }); if (!g.index) g = weld(g); } catch (e) { warn.push(`${MOD_TYPES[m.type]}: ${e.message}`); } }
@@ -1899,6 +1905,7 @@ function evalGeometry(o, rt, guard = new Set()) {
   rt.warn = warn; rt.evalGeo = geo; return geo;
 }
 function materialFor(o, rt) {
+  if (o.part && o.part.maps && LIB.some(l => "lib:" + l.id === o.part.maps.color)) return clayMaterial(o);
   const p = Object.assign({ color: "#c8c8c8" }, o.part || {}); p.shape = p.shape || "cube";
   if (o.kind === "photo3d") { p.texture = { image_id: rt.atlasKey }; if (!o.part || !o.part.material) p.roughness = num(p.roughness, 0.6); }
   const m = makeMaterial(p, uiDetail()); if (o.kind !== "prim") m.side = THREE.DoubleSide; return m;
@@ -1996,7 +2003,7 @@ function initViewport() {
   VP.gizmo.addEventListener("dragging-changed", e => { VP.orbit.enabled = !e.value; if (e.value) pushUndo(); else gizmoDone(); });
   VP.gizmo.addEventListener("objectChange", () => gizmoMoved());
   let down = null;
-  cv.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY, b: e.button }; if (MODE === "sculpt" && e.button === 0) sculptDown(e); });
+  cv.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY, b: e.button }; if (MODE === "sculpt" && e.button === 0 && !e.altKey) sculptDown(e); });
   cv.addEventListener("pointermove", e => { if (MODE === "sculpt") sculptMove(e); if (VP.walk && down && down.b === 0) { VP.walk.yaw -= (e.clientX - down.x) * 0.005; VP.walk.pitch = clamp(VP.walk.pitch - (e.clientY - down.y) * 0.004, -1.3, 1.3); down.x = e.clientX; down.y = e.clientY; } });
   window.addEventListener("pointerup", e => { if (MODE === "sculpt") sculptUp(); if (down && e.target === cv && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4 && !VP.gizmo.dragging && down.b === 0 && MODE === "object" && !VP.walk) pick(e); down = null; });
   cv.addEventListener("contextmenu", e => e.preventDefault());
@@ -2096,7 +2103,7 @@ function frame(dt) {
   // building cutaways follow the eye
   RT.forEach((rt, id) => { if (rt.content && rt.content.userData.building) { const o = byId(id); buildingVis(rt.content, VP.walk ? "walk" : (o.view || "doll"), cam.position); } });
   // selection boxes
-  const want = new Set([...SEL].filter(id => RT.get(id)));
+  const want = new Set(MODE === "sculpt" ? [] : [...SEL].filter(id => RT.get(id)));
   VP.boxes.forEach((b, id) => { if (!want.has(id)) { VP.scene.remove(b); b.geometry.dispose(); VP.boxes.delete(id); } });
   want.forEach(id => { let b = VP.boxes.get(id); const rt = RT.get(id); if (!b) { b = new THREE.BoxHelper(rt.node, 0xffa033); b.userData.overlay = true; b.material.depthTest = false; b.material.transparent = true; b.renderOrder = 10; VP.scene.add(b); VP.boxes.set(id, b); } b.material.color.setHex(id === ACTIVE ? 0xffb347 : 0xd9661a); b.setFromObject(rt.node); b.visible = OVERLAYS && isShown(rt.node); });
   VP.scene.traverse(m => { if (m.userData.overlay && m !== VP.gizmo && m.type !== "BoxHelper" && m !== VP.ring) m.visible = OVERLAYS && !(SHADING === "rendered" && m === VP.grid && !SCN.world.grid); });
@@ -2140,62 +2147,205 @@ function drawTimeline() {
   if (!sel.length && !SCN.objects.some(o => o.keys && o.keys.length)) { x.fillStyle = "#6a6a6a"; x.textAlign = "left"; x.fillText("Select an object and press I (or Insert key) to add a keyframe", 16, h - 10); }
 }
 
-/* ---------- sculpt mode ---------- */
-const SC = { brush: "draw", radius: 0.12, strength: 0.5, invert: false, active: false, hit: null, nb: null };
+/* ---------- sculpt mode ----------
+   The brushes work on welded points, so a model with texture seams never tears open. */
+const SC = { brush: "draw", radius: 0.12, strength: 0.5, invert: false, sym: true, active: false, hover: null, W: null, stroke: null, undo: [], redo: [], grab: null, last: null, dirty: false, size: 1 };
+function lists(n, m, key, val) { const at = new Uint32Array(n + 1); for (let i = 0; i < m; i++) at[key(i) + 1]++; for (let i = 0; i < n; i++) at[i + 1] += at[i]; const fill = at.slice(), of = new Uint32Array(m); for (let i = 0; i < m; i++) of[fill[key(i)]++] = val(i); return { at, of }; }
+function weldTopo(g) {
+  g.computeBoundingBox(); const P = g.attributes.position.array, I = g.index.array, nv = P.length / 3, s = g.boundingBox.getSize(new THREE.Vector3()), q = 2e5 / (Math.max(s.x, s.y, s.z) || 1), seen = new Map(), id = new Uint32Array(nv), pts = []; let n = 0;
+  for (let v = 0; v < nv; v++) { const k = Math.round(P[v * 3] * q) + "," + Math.round(P[v * 3 + 1] * q) + "," + Math.round(P[v * 3 + 2] * q); let u = seen.get(k); if (u === undefined) { u = n++; seen.set(k, u); pts.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); } id[v] = u; }
+  const W = { n, id, X: new Float32Array(pts), N: new Float32Array(n * 3), M: new Float32Array(n), I };
+  W.verts = lists(n, nv, v => id[v], v => v); W.tris = lists(n, I.length, i => id[I[i]], i => (i / 3) | 0);
+  W.near = lists(n, I.length * 2, j => id[I[j >> 1]], j => { const c = j >> 1, t = c - c % 3; return id[I[t + (c - t + (j & 1 ? 2 : 1)) % 3]]; });
+  return W;
+}
+function weldNormals(W, list) {
+  const { X, N, I, id, tris } = W;
+  for (const u of list) { let x = 0, y = 0, z = 0;
+    for (let k = tris.at[u]; k < tris.at[u + 1]; k++) { const t = tris.of[k] * 3, a = id[I[t]] * 3, b = id[I[t + 1]] * 3, c = id[I[t + 2]] * 3, ux = X[b] - X[a], uy = X[b + 1] - X[a + 1], uz = X[b + 2] - X[a + 2], vx = X[c] - X[a], vy = X[c + 1] - X[a + 1], vz = X[c + 2] - X[a + 2]; x += uy * vz - uz * vy; y += uz * vx - ux * vz; z += ux * vy - uy * vx; }
+    const l = Math.hypot(x, y, z); if (l > 1e-20) { N[u * 3] = x / l; N[u * 3 + 1] = y / l; N[u * 3 + 2] = z / l; } }
+}
+/* Write welded points back to every copy of them in the drawn mesh. */
+function weldWrite(W, g, moved, tinted) {
+  const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, each = (list, fn) => { for (const u of list) for (let k = W.verts.at[u]; k < W.verts.at[u + 1]; k++) fn(u * 3, W.verts.of[k] * 3, u); };
+  if (moved) { const ring = new Set(moved); for (const u of moved) for (let k = W.near.at[u]; k < W.near.at[u + 1]; k++) ring.add(W.near.of[k]); weldNormals(W, ring); each(moved, (a, b) => { for (let k = 0; k < 3; k++) P.array[b + k] = W.X[a + k]; }); each(ring, (a, b) => { for (let k = 0; k < 3; k++) N.array[b + k] = W.N[a + k]; }); P.needsUpdate = N.needsUpdate = true; g.boundingSphere.radius = Math.max(g.boundingSphere.radius, SC.size * 1.6); }
+  if (tinted && C) { each(tinted, (a, b, u) => { const m = W.M[u]; C.array[b] = 1 - 0.75 * m; C.array[b + 1] = 1 - 0.7 * m; C.array[b + 2] = 1 - 0.45 * m; }); C.needsUpdate = true; }
+}
+/* Get the active object ready for the brushes. Call it after every rebuild while sculpting. */
+function dressSculpt() {
+  const rt = RT.get(ACTIVE), g = rt.base, W = SC.W = weldTopo(g), all = Uint32Array.from({ length: W.n }, (_, i) => i); g.computeBoundingSphere(); SC.size = g.boundingSphere.radius;
+  if (!g.attributes.normal) g.computeVertexNormals(); g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); weldNormals(W, all); weldWrite(W, g, all, null);
+  rt.mesh.material.vertexColors = true; rt.mesh.material.needsUpdate = true; SC.undo = []; SC.redo = []; SC.stroke = null; SC.grab = null; SC.active = false; sculptInfo();
+}
+function sculptInfo(t) { const el = $("#bInfo"), rt = RT.get(ACTIVE); if (el && rt && rt.base) el.textContent = t || `${triOf(rt.base).toLocaleString()} triangles`; }
 function enterSculpt() {
   const o = byId(ACTIVE); if (!o || !GEO_KINDS.has(o.kind)) { toast("Select a mesh object to sculpt"); return false; }
   pushUndo();
   if (o.kind !== "mesh") { toMesh(o, weld(RT.get(o.id).base), true); }
   MODE = "sculpt"; buildObject(o);
   let g = RT.get(o.id).base; if (g.attributes.position.count < 20000) { while (g.attributes.position.count < 20000) g = loopSubdivide(g, true); o.mesh = encodeMesh(g); buildObject(o); }
-  SC.nb = neighbours(RT.get(o.id).base); VP.gizmo.detach(); return true;
+  dressSculpt(); VP.gizmo.detach(); return true;
 }
-function exitSculpt() { MODE = "object"; const o = byId(ACTIVE); if (o) { if (SC.dirty) { o.mesh = encodeMesh(RT.get(o.id).base); SC.dirty = false; } buildObject(o); } attachGizmo(); sceneChanged(); }
+function exitSculpt() {
+  MODE = "object"; const o = byId(ACTIVE); SC.active = false; SC.hover = null; VP.orbit.enabled = true;
+  if (o) { const rt = RT.get(o.id); if (rt.base) rt.base.deleteAttribute("color"); if (SC.dirty) { o.mesh = encodeMesh(rt.base, !!(o.part && o.part.maps)); SC.dirty = false; } buildObject(o); }
+  SC.W = null; SC.undo = []; SC.redo = []; attachGizmo(); sceneChanged();
+}
+/* Swap in a different mesh for the one being sculpted: more detail, or a remesh. */
+function sculptReplace(g) { const o = byId(ACTIVE); g.deleteAttribute("color"); o.mesh = encodeMesh(g); SC.dirty = false; buildObject(o); dressSculpt(); queueSave(); }
 function toMesh(o, g, keepMods) {
   if (!keepMods) o.mods = [];
   if (!g.index) g = weld(g);
-  o.mesh = encodeMesh(g); o.part = Object.assign({}, o.part || {}); delete o.part.shape; ["profile", "points", "path", "holes", "noise", "bevel", "taper", "thickness", "segments", "open", "radius", "closed", "smooth"].forEach(k => delete o.part[k]);
+  o.mesh = encodeMesh(g, !!(o.part && o.part.maps)); o.part = Object.assign({}, o.part || {}); delete o.part.shape; ["profile", "points", "path", "holes", "noise", "bevel", "taper", "thickness", "segments", "open", "radius", "closed", "smooth"].forEach(k => delete o.part[k]);
   if (o.kind === "photo3d" && RT.get(o.id)) { const rt = RT.get(o.id); o.part.texture = { image_id: "lib:" + saveAtlas(o, rt) }; delete o.photo; }
   o.kind = "mesh"; o.shade = o.shade === "auto" ? "smooth" : o.shade;
 }
 function saveAtlas(o, rt) { const id = "atlas_" + o.id; addLibItem({ id, tool: "atlas", name: o.name + " texture", canvas: ATLAS.get(rt.atlasKey) }); return id; }
-function rayHit(e) {
-  const o = byId(ACTIVE), rt = o && RT.get(o.id); if (!rt || !rt.mesh) return null;
-  const r = VP.renderer.domElement.getBoundingClientRect(), m = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), ray = new THREE.Raycaster(); ray.setFromCamera(m, VP.cam);
-  const h = ray.intersectObject(rt.mesh, false)[0]; return h ? { h, o, rt } : null;
+function screenRay(x, y) { const r = VP.renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1), VP.cam); return ray; }
+function rayHit(x, y) { const rt = RT.get(ACTIVE); if (!rt || !rt.mesh) return null; return screenRay(x, y).intersectObject(rt.mesh, false)[0] || null; }
+const toLocal = p => p.clone().applyMatrix4(new THREE.Matrix4().copy(RT.get(ACTIVE).mesh.matrixWorld).invert());
+function sculptDown(e) {
+  const h = rayHit(e.clientX, e.clientY); if (!h || !SC.W) return; VP.orbit.enabled = false; SC.active = true; SC.stroke = new Map(); SC.last = { x: e.clientX, y: e.clientY, p: h.point.clone() }; SC.grab = null;
+  if (SC.brush === "grab" || SC.brush === "hook") { const n = new THREE.Vector3(); VP.cam.getWorldDirection(n); SC.grab = { plane: new THREE.Plane().setFromNormalAndCoplanarPoint(n, h.point), from: toLocal(h.point), at: toLocal(h.point), sets: null }; if (SC.brush === "grab") SC.grab.sets = sides(SC.grab.from).map(([c, m]) => ({ m, ...gather(c) })); }
+  else dab(toLocal(h.point), e);
 }
-function sculptDown(e) { const hit = rayHit(e); if (!hit) return; VP.orbit.enabled = false; SC.active = true; SC.last = null; SC.grab = null; pushUndo(); dab(hit, e); }
-function sculptMove(e) { SC.mouse = { x: e.clientX, y: e.clientY }; const hit = rayHit(e); SC.hover = hit && hit.h.point; if (!SC.active || !hit) return; if (SC.last && SC.last.distanceTo(hit.h.point) < sculptRadius(hit.o) * 0.25 && SC.brush !== "grab") return; dab(hit, e); }
-function sculptUp() { if (!SC.active) return; SC.active = false; VP.orbit.enabled = true; SC.dirty = true; SC.grab = null; }
-function sculptRadius(o) { const b = RT.get(o.id).base; b.computeBoundingSphere(); return b.boundingSphere.radius * SC.radius; }
-function dab(hit, e) {
-  const { h, o, rt } = hit, g = rt.base, P = g.attributes.position.array, N = g.attributes.normal.array, inv = new THREE.Matrix4().copy(rt.mesh.matrixWorld).invert();
-  const c = h.point.clone().applyMatrix4(inv), R = sculptRadius(o), R2 = R * R, sign = (SC.invert !== e.ctrlKey) ? -1 : 1, st = SC.strength;
-  const idx = [], fall = []; let an = new THREE.Vector3();
-  for (let i = 0; i < P.length; i += 3) { const dx = P[i] - c.x, dy = P[i + 1] - c.y, dz = P[i + 2] - c.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < R2) { const f = Math.pow(1 - d2 / R2, 2); idx.push(i); fall.push(f); an.x += N[i] * f; an.y += N[i + 1] * f; an.z += N[i + 2] * f; } }
-  if (!idx.length) return; an.normalize();
-  if (SC.brush === "grab") { if (!SC.grab) SC.grab = { idx, fall, from: c.clone() }; else { const d = c.clone().sub(SC.grab.from); SC.grab.from.copy(c); SC.grab.idx.forEach((i, k) => { P[i] += d.x * SC.grab.fall[k]; P[i + 1] += d.y * SC.grab.fall[k]; P[i + 2] += d.z * SC.grab.fall[k]; }); } }
-  else idx.forEach((i, k) => { const f = fall[k] * st;
-    if (SC.brush === "draw") { const a = R * 0.06 * f * sign; P[i] += an.x * a; P[i + 1] += an.y * a; P[i + 2] += an.z * a; }
-    else if (SC.brush === "inflate") { const a = R * 0.05 * f * sign; P[i] += N[i] * a; P[i + 1] += N[i + 1] * a; P[i + 2] += N[i + 2] * a; }
-    else if (SC.brush === "flatten") { const dd = (P[i] - c.x) * an.x + (P[i + 1] - c.y) * an.y + (P[i + 2] - c.z) * an.z; P[i] -= an.x * dd * f * 0.5; P[i + 1] -= an.y * dd * f * 0.5; P[i + 2] -= an.z * dd * f * 0.5; }
-    else if (SC.brush === "pinch") { P[i] += (c.x - P[i]) * f * 0.08 * sign; P[i + 1] += (c.y - P[i + 1]) * f * 0.08 * sign; P[i + 2] += (c.z - P[i + 2]) * f * 0.08 * sign; }
-    else if (SC.brush === "smooth") { const v = i / 3, nb = SC.nb.nb[v]; if (!nb.length) return; let sx = 0, sy = 0, sz = 0; for (const u of nb) { sx += P[u * 3]; sy += P[u * 3 + 1]; sz += P[u * 3 + 2]; } const n = nb.length, ff = Math.min(1, f * 1.5); P[i] += (sx / n - P[i]) * ff; P[i + 1] += (sy / n - P[i + 1]) * ff; P[i + 2] += (sz / n - P[i + 2]) * ff; } });
-  g.attributes.position.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox(); SC.last = c.applyMatrix4(rt.mesh.matrixWorld);
+function sculptMove(e) {
+  const h = SC.active && SC.grab ? null : rayHit(e.clientX, e.clientY);
+  if (SC.active && SC.grab) { const p = new THREE.Vector3(); if (!screenRay(e.clientX, e.clientY).ray.intersectPlane(SC.grab.plane, p)) return; SC.hover = { point: p, normal: null }; drag(toLocal(p), e); return; }
+  SC.hover = h ? { point: h.point, normal: h.face.normal.clone().transformDirection(RT.get(ACTIVE).mesh.matrixWorld) } : null; if (!SC.active || !h) return;
+  // Fill the gap since the last dab, so a quick stroke stays a line and not a row of dots.
+  const far = SC.last.p.distanceTo(h.point) / (worldRadius() * 0.22); if (far < 1) return; const n = Math.min(6, Math.floor(far)), a = SC.last;
+  for (let i = 1; i <= n; i++) { const q = i === n ? h : rayHit(a.x + (e.clientX - a.x) * i / n, a.y + (e.clientY - a.y) * i / n); if (q) dab(toLocal(q.point), e); }
+  SC.last = { x: e.clientX, y: e.clientY, p: h.point.clone() };
+}
+function sculptUp() {
+  if (!SC.active) return; SC.active = false; VP.orbit.enabled = true; SC.grab = null; const S = SC.stroke; SC.stroke = null; if (!S || !S.size) return;
+  const u = Uint32Array.from(S.keys()), d = new Float32Array(u.length * 4); let i = 0; for (const v of S.values()) { d.set(v, i); i += 4; } SC.undo.push({ u, d }); if (SC.undo.length > 60) SC.undo.shift(); SC.redo = []; SC.dirty = true;
+}
+function sculptStep(from, to) {
+  const s = from.pop(); if (!s) return toast(from === SC.undo ? "Nothing to undo in this sculpt" : "Nothing to redo"); const { X, M } = SC.W, now = new Float32Array(s.d.length);
+  s.u.forEach((u, i) => { for (let k = 0; k < 3; k++) { now[i * 4 + k] = X[u * 3 + k]; X[u * 3 + k] = s.d[i * 4 + k]; } now[i * 4 + 3] = M[u]; M[u] = s.d[i * 4 + 3]; });
+  to.push({ u: s.u, d: now }); weldWrite(SC.W, RT.get(ACTIVE).base, s.u, s.u); SC.dirty = true;
+}
+const sculptRadius = () => SC.size * SC.radius;
+const worldRadius = () => sculptRadius() * RT.get(ACTIVE).node.getWorldScale(new THREE.Vector3()).x;
+/* The stroke, and its mirror image across the middle when symmetry is on. */
+function sides(c) { if (!SC.sym) return [[c, 1]]; if (Math.abs(c.x) < sculptRadius() * 0.12) { const m = c.clone(); m.x = 0; return [[m, 0]]; } const m = c.clone(); m.x = -m.x; return [[c, 1], [m, -1]]; }
+function gather(c) {
+  const { X, N, n } = SC.W, R = sculptRadius(), R2 = R * R, idx = [], fall = [], an = new THREE.Vector3(), mid = new THREE.Vector3(); let sum = 0;
+  for (let u = 0; u < n; u++) { const i = u * 3, dx = X[i] - c.x; if (dx > R || dx < -R) continue; const dy = X[i + 1] - c.y, dz = X[i + 2] - c.z, d = dx * dx + dy * dy + dz * dz; if (d >= R2) continue; const f = (1 - d / R2) ** 2; idx.push(u); fall.push(f); sum += f; an.x += N[i] * f; an.y += N[i + 1] * f; an.z += N[i + 2] * f; mid.x += X[i] * f; mid.y += X[i + 1] * f; mid.z += X[i + 2] * f; }
+  if (sum) mid.divideScalar(sum); return { c, idx, fall, an: an.normalize(), mid, R };
+}
+function keep(u) { if (!SC.stroke.has(u)) { const X = SC.W.X; SC.stroke.set(u, [X[u * 3], X[u * 3 + 1], X[u * 3 + 2], SC.W.M[u]]); } }
+function relax(idx, amount) {
+  const { X, near, M } = SC.W, out = new Float32Array(idx.length * 3);
+  idx.forEach((u, k) => { const a = near.at[u], b = near.at[u + 1]; let x = 0, y = 0, z = 0; for (let j = a; j < b; j++) { const v = near.of[j] * 3; x += X[v]; y += X[v + 1]; z += X[v + 2]; } const n = b - a || 1; out[k * 3] = x / n; out[k * 3 + 1] = y / n; out[k * 3 + 2] = z / n; });
+  idx.forEach((u, k) => { const w = Math.min(1, amount(k)) * (1 - M[u]); for (let j = 0; j < 3; j++) X[u * 3 + j] += (out[k * 3 + j] - X[u * 3 + j]) * w; });
+}
+function dab(point, e) {
+  const { X, N, M } = SC.W, flip = SC.invert !== (e.ctrlKey || e.metaKey) ? -1 : 1, st = SC.strength * (e.pointerType === "pen" && e.pressure ? e.pressure * 1.6 : 1), kind = e.shiftKey && SC.brush !== "mask" ? "smooth" : SC.brush, touched = new Set();
+  for (const [c] of sides(point)) {
+    const { idx, fall, an, mid, R } = gather(c); if (!idx.length) continue; idx.forEach(u => { keep(u); touched.add(u); });
+    if (kind === "smooth") { relax(idx, k => fall[k] * st * 1.6); relax(idx, k => fall[k] * st * 0.8); continue; }
+    if (kind === "mask") { idx.forEach((u, k) => { M[u] = clamp(M[u] + Math.min(1, fall[k] * 2) * st * 0.7 * flip, 0, 1); }); continue; }
+    const lift = kind === "clay" ? R * 0.11 * flip : 0;
+    idx.forEach((u, k) => {
+      const f = fall[k] * st * (1 - M[u]), i = u * 3; let along = 0; const h = (X[i] - mid.x) * an.x + (X[i + 1] - mid.y) * an.y + (X[i + 2] - mid.z) * an.z;
+      if (kind === "draw") along = R * 0.07 * f * flip;
+      else if (kind === "inflate") { const a = R * 0.06 * f * flip; X[i] += N[i] * a; X[i + 1] += N[i + 1] * a; X[i + 2] += N[i + 2] * a; }
+      else if (kind === "clay") { const g = h - lift; if (g * flip < 0) along = -g * Math.min(1, Math.sqrt(fall[k]) * 1.5) * st * (1 - M[u]) * 0.8; }
+      else if (kind === "flatten") along = -h * f * 0.6;
+      else if (kind === "scrape") { const g = h + R * 0.03 * flip; if (g * flip > 0) along = -g * Math.min(1, f * 1.6); }
+      else if (kind === "pinch" || kind === "crease") { const p = kind === "pinch" ? f * 0.1 * flip : f * fall[k] * 0.28, dx = c.x - X[i], dy = c.y - X[i + 1], dz = c.z - X[i + 2], d = dx * an.x + dy * an.y + dz * an.z; X[i] += (dx - an.x * d) * p; X[i + 1] += (dy - an.y * d) * p; X[i + 2] += (dz - an.z * d) * p; if (kind === "crease") along = -R * 0.11 * f * fall[k] * flip; }
+      if (along) { X[i] += an.x * along; X[i + 1] += an.y * along; X[i + 2] += an.z * along; }
+    });
+    if (kind === "clay" || kind === "draw") relax(idx, k => fall[k] * 0.12);
+  }
+  if (kind === "mask") weldWrite(SC.W, RT.get(ACTIVE).base, null, touched); else if (touched.size) weldWrite(SC.W, RT.get(ACTIVE).base, touched, null);
+}
+/* Grab moves what was under the brush; Hook pulls out a horn or a tail as it goes. */
+function drag(p, e) {
+  const { X, M } = SC.W, G = SC.grab, touched = new Set(), push = (idx, fall, d, m) => idx.forEach((u, k) => { keep(u); touched.add(u); const f = fall[k] * (1 - M[u]); if (m) X[u * 3] += d.x * f * m; X[u * 3 + 1] += d.y * f; X[u * 3 + 2] += d.z * f; }), d = p.clone().sub(G.at); if (d.lengthSq() < 1e-16) return;
+  if (SC.brush === "grab") G.sets.forEach(s => push(s.idx, s.fall, d, s.m));
+  else { const R = sculptRadius(), n = Math.min(12, Math.ceil(d.length() / (R * 0.2))); d.divideScalar(n); const at = G.at.clone(); for (let i = 0; i < n; i++) { sides(at).forEach(([c, m]) => { const g = gather(c); push(g.idx, g.fall.map(f => Math.min(1, f * (0.75 + SC.strength * 0.5))), d, m); relax(g.idx, k => g.fall[k] * 0.12); }); at.add(d); } }
+  G.at.copy(p); if (touched.size) weldWrite(SC.W, RT.get(ACTIVE).base, touched, null);
+}
+function sculptMask(fn) { const W = SC.W; if (!W) return; SC.stroke = new Map(); const all = Uint32Array.from({ length: W.n }, (_, i) => i); all.forEach(u => { keep(u); W.M[u] = fn(W.M[u]); }); weldWrite(W, RT.get(ACTIVE).base, null, all); SC.active = true; sculptUp(); }
+/* Voxel remesh: melts overlapping parts into one even skin. Winding numbers decide what is inside, so parts may cross. */
+function voxelRemesh(g, res) {
+  const P = g.attributes.position.array, I = g.index.array; g.computeBoundingBox(); const b = g.boundingBox, s = b.getSize(new THREE.Vector3()), cell = Math.max(s.x, s.y, s.z) / res, o = [b.min.x - cell * 3, b.min.y - cell * 3, b.min.z - cell * 3], nx = Math.ceil(s.x / cell) + 7, ny = Math.ceil(s.y / cell) + 7, nz = Math.ceil(s.z / cell) + 7;
+  const D = new Float32Array(nx * ny * nz).fill(2.5), hits = new Array(nx * ny), A = [0, 0, 0], B = [0, 0, 0], C = [0, 0, 0], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const gap = p => { const ab = sub(B, A), ac = sub(C, A), ap = sub(p, A), d1 = dot(ab, ap), d2 = dot(ac, ap), at = (v, w) => Math.hypot(ap[0] - ab[0] * v - ac[0] * w, ap[1] - ab[1] * v - ac[1] * w, ap[2] - ab[2] * v - ac[2] * w); if (d1 <= 0 && d2 <= 0) return at(0, 0);
+    const bp = sub(p, B), d3 = dot(ab, bp), d4 = dot(ac, bp); if (d3 >= 0 && d4 <= d3) return at(1, 0); const vc = d1 * d4 - d3 * d2; if (vc <= 0 && d1 >= 0 && d3 <= 0) return at(d1 / (d1 - d3), 0);
+    const cp = sub(p, C), d5 = dot(ab, cp), d6 = dot(ac, cp); if (d6 >= 0 && d5 <= d6) return at(0, 1); const vb = d5 * d2 - d1 * d6; if (vb <= 0 && d2 >= 0 && d6 <= 0) return at(0, d2 / (d2 - d6));
+    const va = d3 * d6 - d5 * d4; if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const w = (d4 - d3) / (d4 - d3 + d5 - d6); return at(1 - w, w); } const k = 1 / (va + vb + vc); return at(vb * k, vc * k); };
+  for (let t = 0; t < I.length; t += 3) {
+    for (let k = 0; k < 3; k++) { A[k] = (P[I[t] * 3 + k] - o[k]) / cell; B[k] = (P[I[t + 1] * 3 + k] - o[k]) / cell; C[k] = (P[I[t + 2] * 3 + k] - o[k]) / cell; }
+    const lo = k => Math.max(0, Math.ceil(Math.min(A[k], B[k], C[k]) - 1.8)), hi = (k, n) => Math.min(n - 1, Math.floor(Math.max(A[k], B[k], C[k]) + 1.8)), x1 = hi(0, nx), y1 = hi(1, ny), z1 = hi(2, nz), ar = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]);
+    for (let y = lo(1); y <= y1; y++) for (let x = lo(0); x <= x1; x++) {
+      for (let z = lo(2); z <= z1; z++) { const i = x + nx * (y + ny * z), d = gap([x, y, z]); if (d < D[i]) D[i] = d; }
+      if (Math.abs(ar) > 1e-9) { const px = x + 0.000371, py = y + 0.000533, w2 = ((B[0] - A[0]) * (py - A[1]) - (B[1] - A[1]) * (px - A[0])) / ar, w1 = ((C[1] - A[1]) * (px - A[0]) - (C[0] - A[0]) * (py - A[1])) / ar, w0 = 1 - w1 - w2; if (w0 >= 0 && w1 >= 0 && w2 >= 0) (hits[x + nx * y] = hits[x + nx * y] || []).push([A[2] * w0 + B[2] * w1 + C[2] * w2, ar > 0 ? 1 : -1]); }
+    }
+  }
+  for (let c = 0; c < nx * ny; c++) { const h = hits[c]; let w = 0, j = 0; if (h) h.sort((a, b) => a[0] - b[0]); for (let z = 0; z < nz; z++) { while (h && j < h.length && h[j][0] <= z) w += h[j++][1]; if (!w) D[c + nx * ny * z] *= -1; } }
+  const out = surfaceNets(D, nx, ny, nz, 0), Q = out.attributes.position.array; for (let i = 0; i < Q.length; i += 3) for (let k = 0; k < 3; k++) Q[i + k] = Q[i + k] * cell + o[k];
+  const r = out.index ? out : weld(out); r.deleteAttribute("uv"); r.deleteAttribute("color"); laplacian(r, 0.35, 1); return r;
 }
 function drawBrushCursor() {
-  let ring = VP.ring; if (!ring) { ring = VP.ring = new THREE.Mesh(new THREE.RingGeometry(0.96, 1, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthTest: false, side: THREE.DoubleSide })); ring.userData.overlay = true; ring.renderOrder = 20; VP.scene.add(ring); }
-  const o = byId(ACTIVE); ring.visible = !!(SC.hover && o); if (!ring.visible) return;
-  const rt = RT.get(o.id); const s = sculptRadius(o) * rt.node.getWorldScale(new THREE.Vector3()).x; ring.position.copy(SC.hover); ring.lookAt(VP.cam.position); ring.scale.setScalar(s);
+  let ring = VP.ring; if (!ring) { ring = VP.ring = new THREE.Mesh(new THREE.RingGeometry(0.965, 1, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthTest: false, side: THREE.DoubleSide })); ring.userData.overlay = true; ring.renderOrder = 20; VP.scene.add(ring); }
+  ring.visible = !!(SC.hover && RT.get(ACTIVE)); if (!ring.visible) return;
+  ring.position.copy(SC.hover.point); ring.lookAt(SC.hover.normal ? SC.hover.point.clone().add(SC.hover.normal) : VP.cam.position); ring.scale.setScalar(worldRadius());
 }
+
+/* ---------- clay: models described as strokes of clay, sculpted by sculpt.js and baked for games ----------
+   The heavy work runs in the background. o.clay keeps the strokes, so a model can be changed and made again. */
+const CLAY_Q = { draft: { res: 100, tris: 7000, texture: 512 }, game: { res: 160, tris: 14000, texture: 1024 }, high: { res: 220, tris: 30000, texture: 2048 } };
+const SIMPLIFIER = "https://cdn.jsdelivr.net/npm/meshoptimizer@1.2.0/meshopt_simplifier.js";
+const KILN = { worker: null, jobs: new Map(), n: 0, tex: new Map() };
+async function clayWork(Sculpt, spec, opt, url, progress) {
+  let simplify = null; try { const m = await import(url); await m.MeshoptSimplifier.ready; simplify = m.MeshoptSimplifier; } catch (e) { }
+  if (!simplify) opt = Object.assign({}, opt, { res: Math.min(opt.res, 64) }); // offline: a coarser model, still with the baked detail
+  const r = Sculpt.gameReady(spec, Object.assign({ simplify, error: spec.error || 0.01, progress }, opt)); return { position: r.position, normal: r.normal, uv: r.uv, index: r.index, maps: r.maps, tris: r.tris, dense: r.dense, rough: !simplify };
+}
+const CLAY_WORKER = () => `self.Sculpt=${Sculpt.source};const clayWork=${clayWork};let t=0;self.onmessage=async e=>{const{id,spec,opt,url}=e.data;try{const r=await clayWork(self.Sculpt,spec,opt,url,p=>{const n=Date.now();if(n-t>150){t=n;postMessage({id,p})}});postMessage({id,r})}catch(x){postMessage({id,x:x.message||String(x)})}};`;
+function clayNote(t) { const el = $("#clayNote"); el.style.display = t ? "" : "none"; el.textContent = t || ""; }
+function runClay(name, spec, q) {
+  const opt = CLAY_Q[q] || CLAY_Q.game, id = ++KILN.n, show = p => clayNote(`Sculpting ${name}… ${Math.round(p * 100)}%`); show(0);
+  const here = () => new Promise(r => setTimeout(r, 60)).then(() => clayWork(Sculpt, spec, opt, SIMPLIFIER));
+  if (KILN.worker === null) try { KILN.worker = new Worker(URL.createObjectURL(new Blob([CLAY_WORKER()], { type: "text/javascript" }))); KILN.worker.onmessage = e => { const j = KILN.jobs.get(e.data.id); if (!j) return; if (e.data.p != null) return j.show(e.data.p); KILN.jobs.delete(e.data.id); e.data.x ? j.no(new Error(e.data.x)) : j.ok(e.data.r); }; KILN.worker.onerror = () => { const all = [...KILN.jobs.values()]; KILN.jobs.clear(); KILN.worker = false; all.forEach(j => j.here().then(j.ok, j.no)); }; } catch (e) { KILN.worker = false; }
+  return (KILN.worker ? new Promise((ok, no) => { KILN.jobs.set(id, { ok, no, show, here }); KILN.worker.postMessage({ id, spec, opt, url: SIMPLIFIER }); }) : here()).finally(() => { if (!KILN.jobs.size) clayNote(); });
+}
+function checkClay(spec) {
+  if (!spec || !Array.isArray(spec.parts) || !spec.parts.length) throw new Error("parts must be a list of { name, strokes: [...] }");
+  spec.parts.forEach((p, i) => { if (!p || !Array.isArray(p.strokes) || !p.strokes.length) throw new Error(`part ${i + 1} (${(p && p.name) || "no name"}) has no strokes`); }); Sculpt.compile(spec); return spec;
+}
+/* Makes the model and puts it in the scene, standing on the ground, or swaps it into an object that is already there. */
+async function makeClay(name, spec, opts = {}) {
+  checkClay(spec); const q = opts.quality in CLAY_Q ? opts.quality : "game", r = await runClay(name, spec, q), P = Float32Array.from(r.position), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < P.length; i++) { lo[i % 3] = Math.min(lo[i % 3], P[i]); hi[i % 3] = Math.max(hi[i % 3], P[i]); }
+  const k = num(opts.height, 0) > 0 ? opts.height / (hi[1] - lo[1]) : 1, g = new THREE.BufferGeometry(); for (let i = 0; i < P.length; i += 3) { P[i] *= k; P[i + 1] = (P[i + 1] - lo[1]) * k; P[i + 2] *= k; }
+  const U = Float32Array.from(r.uv, (v, i) => i & 1 ? 1 - v : v); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.BufferAttribute(r.normal, 3)); g.setAttribute("uv", new THREE.BufferAttribute(U, 2)); g.setIndex(new THREE.BufferAttribute(r.index, 1));
+  const run = "clay_" + uid() + Math.random().toString(36).slice(2, 5), maps = {}, n = r.maps.texture; for (const m of ["color", "normal", "orm", "glow"]) if (r.maps[m]) { const c = document.createElement("canvas"); c.width = c.height = n; c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(r.maps[m]), n, n), 0, 0); addLibItem({ id: run + "_" + m, tool: "atlas", name: name + " " + m, canvas: c, hide: true }, true); maps[m] = "lib:" + run + "_" + m; }
+  const extra = { mesh: encodeMesh(g, true), clay: { spec, quality: q, height: opts.height || null }, part: { color: "#ffffff", maps }, shade: "smooth" }; let o = opts.into && byId(opts.into.id);
+  if (o) { if (MODE === "sculpt" && ACTIVE === o.id) setMode("object"); Object.assign(o, extra); buildObject(o); dependents(o.id).forEach(d => buildObject(d)); } else o = createObject({ name, position: opts.position || [0, 0, 0], rotation: opts.rotation }, { kind: "mesh", extra });
+  sceneChanged(); return { o, tris: r.tris, dense: r.dense, rough: r.rough };
+}
+function clayTexture(id, srgb) {
+  const l = LIB.find(x => "lib:" + x.id === id); if (!l) return null; let t = KILN.tex.get(id); if (!t) { t = new THREE.CanvasTexture(l.canvas); t.format = THREE.RGBFormat; if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; KILN.tex.set(id, t); } return t;
+}
+function clayMaterial(o) {
+  const M = o.part.maps, orm = clayTexture(M.orm), glow = M.glow && clayTexture(M.glow, true), m = new THREE.MeshPhysicalMaterial({ color: linColor(o.part.color || "#ffffff"), map: clayTexture(M.color, true), normalMap: clayTexture(M.normal), roughnessMap: orm, metalnessMap: orm, roughness: num(o.part.roughness, 1), metalness: num(o.part.metalness, 1), envMapIntensity: 0.9 });
+  if (glow) { m.emissive = new THREE.Color("#ffffff"); m.emissiveMap = glow; m.emissiveIntensity = num(o.part.emissive_intensity, 1.6); } m.userData.hex = o.part.color || "#ffffff"; m.userData.texCanvas = m.map && m.map.image; return m;
+}
+async function addClaySample(i) { const s = SCULPTS[i], c = VP.orbit.target; pushUndo(); try { const { o } = await makeClay(s.name, JSON.parse(JSON.stringify(s)), { position: [r3(c.x), 0, r3(c.z)] }); select(o.id); frameView([o]); toast(`${o.name} is ready. Press Tab to sculpt it by hand.`); } catch (e) { toast(e.message); } }
+function addClayBall() { pushUndo(); const c = VP.orbit.target, o = createObject({ name: "Clay ball", shape: "sphere", position: [r3(c.x), 0.5, r3(c.z)], color: "#b98a6a", roughness: 0.75 }); toMesh(o, voxelRemesh(weld(RT.get(o.id).base), 96), true); buildObject(o); sceneChanged(); select(o.id); frameView([o]); setMode("sculpt"); }
 
 /* ---------- undo / redo ---------- */
 const UNDO = [], REDO = [];
 function snapshot() { return { objects: SCN.objects.map(o => { const m = o.mesh; const c = JSON.parse(JSON.stringify(Object.assign({}, o, { mesh: undefined }))); if (m) c.mesh = m; return c; }), world: JSON.parse(JSON.stringify(SCN.world)), camera: SCN.camera, start: SCN.start, end: SCN.end, fps: SCN.fps, sel: [...SEL], active: ACTIVE }; }
 function pushUndo() { UNDO.push(snapshot()); if (UNDO.length > 40) UNDO.shift(); REDO.length = 0; }
-function restoreSnap(s) { SCN.objects = s.objects; SCN.world = s.world; SCN.camera = s.camera; SCN.start = s.start; SCN.end = s.end; SCN.fps = s.fps; SEL = new Set(s.sel.filter(id => byId(id))); ACTIVE = byId(s.active) ? s.active : null; if (MODE === "sculpt") MODE = "object"; rebuildAll(); applyWorld(); attachGizmo(); renderProps(); drawTimeline(); }
-function undo() { if (!UNDO.length) return toast("Nothing to undo"); REDO.push(snapshot()); restoreSnap(UNDO.pop()); toast("Undo"); }
-function redo() { if (!REDO.length) return toast("Nothing to redo"); UNDO.push(snapshot()); restoreSnap(REDO.pop()); toast("Redo"); }
+function restoreSnap(s) { SCN.objects = s.objects; SCN.world = s.world; SCN.camera = s.camera; SCN.start = s.start; SCN.end = s.end; SCN.fps = s.fps; SEL = new Set(s.sel.filter(id => byId(id))); ACTIVE = byId(s.active) ? s.active : null; if (MODE === "sculpt") { MODE = "object"; SC.W = null; SC.active = false; VP.orbit.enabled = true; modeUI(); } rebuildAll(); applyWorld(); attachGizmo(); renderProps(); drawTimeline(); }
+function undo() { if (MODE === "sculpt") return sculptStep(SC.undo, SC.redo); if (!UNDO.length) return toast("Nothing to undo"); REDO.push(snapshot()); restoreSnap(UNDO.pop()); toast("Undo"); }
+function redo() { if (MODE === "sculpt") return sculptStep(SC.redo, SC.undo); if (!REDO.length) return toast("Nothing to redo"); UNDO.push(snapshot()); restoreSnap(REDO.pop()); toast("Redo"); }
 
 /* ---------- persistence ---------- */
 const STORE4 = "assetforge.blender.v4";
@@ -2203,17 +2353,20 @@ function projectData() {
   const used = new Set(); const scan = v => JSON.stringify(v).replace(/"(image_\d+)"/g, (_, id) => used.add(id));
   scan(SCN.objects); scan(LIB.map(l => l.input || {}));
   const images = {}; uploads.forEach(u => { if (used.has(u.id)) images[u.id] = u.stored; });
-  const lib = LIB.filter(l => l.tool !== "atlas" || JSON.stringify(SCN.objects).includes("lib:" + l.id)).map(l => l.tool === "atlas" ? { id: l.id, tool: "atlas", name: l.name, data: l.canvas.toDataURL("image/jpeg", 0.9) } : { id: l.id, tool: l.tool, name: l.name, input: stripPrivate(l.input), images: l.input._images });
+  const lib = LIB.filter(l => l.tool !== "atlas" || JSON.stringify(SCN.objects).includes("lib:" + l.id)).map(l => l.tool === "atlas" ? { id: l.id, tool: "atlas", name: l.name, data: l.canvas.toDataURL("image/jpeg", l.hide ? 0.93 : 0.9), hide: l.hide } : { id: l.id, tool: l.tool, name: l.name, input: stripPrivate(l.input), images: l.input._images });
   return { app: "Asset Forge", version: 4, name: SCN.name, scene: { objects: SCN.objects, world: SCN.world, camera: SCN.camera, start: SCN.start, end: SCN.end, fps: SCN.fps, frame: SCN.frame, view: { pos: VP.cam.position.toArray(), target: VP.orbit.target.toArray() } }, library: lib, images, nextUpload: uploads.length };
 }
 let saveT = null, saveWarned = false;
-function queueSave() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(STORE4, JSON.stringify(projectData())); } catch (e) { if (!saveWarned) { saveWarned = true; toast("Project too big for browser storage: use File → Save project"); } } }, 700); }
+const DB = () => new Promise((ok, no) => { const q = indexedDB.open("assetforge", 1); q.onupgradeneeded = () => q.result.createObjectStore("kv"); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+async function dbSet(v) { const db = await DB(); try { await new Promise((ok, no) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, STORE4); t.oncomplete = ok; t.onerror = t.onabort = () => no(t.error); }); } finally { db.close(); } }
+async function dbGet() { const db = await DB(); try { return await new Promise((ok, no) => { const q = db.transaction("kv").objectStore("kv").get(STORE4); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); } finally { db.close(); } }
+function queueSave() { clearTimeout(saveT); saveT = setTimeout(async () => { const text = JSON.stringify(projectData()); try { await dbSet(text); try { localStorage.removeItem(STORE4); } catch (e) { } } catch (e) { try { localStorage.setItem(STORE4, text); } catch (e2) { if (!saveWarned) { saveWarned = true; toast("Project too big for browser storage: use File → Save project"); } } } }, 700); }
 async function loadProject(data, silent) {
   if (!data || !data.scene) throw new Error("not an Asset Forge project file");
   for (const [id, url] of Object.entries(data.images || {})) { if (uploads.find(u => u.id === id)) continue; try { const img = await loadImage(url); const canvas = scaledCanvas(img, 2048); imgCache.set(url, canvas); const blob = dataURLBlob(url); uploads.push({ id, name: id, canvas, stored: url, file: blob, w: img.naturalWidth, h: img.naturalHeight }); } catch (e) { } }
   uploads.sort((a, b) => parseInt(a.id.split("_")[1]) - parseInt(b.id.split("_")[1]));
   LIB.length = 0;
-  for (const l of data.library || []) { try { if (l.tool === "atlas") { const c = scaledCanvas(await loadImage(l.data), 4096); addLibItem({ id: l.id, tool: "atlas", name: l.name, canvas: c }, true); } else { const input = Object.assign({}, l.input, l.images ? { _images: l.images } : {}); await decodeStored([input]); addLibItem({ id: l.id, tool: l.tool, name: l.name, input }, true); } } catch (e) { console.warn(e); } }
+  for (const l of data.library || []) { try { if (l.tool === "atlas") { const c = scaledCanvas(await loadImage(l.data), 4096); addLibItem({ id: l.id, tool: "atlas", name: l.name, canvas: c, hide: l.hide }, true); } else { const input = Object.assign({}, l.input, l.images ? { _images: l.images } : {}); await decodeStored([input]); addLibItem({ id: l.id, tool: l.tool, name: l.name, input }, true); } } catch (e) { console.warn(e); } }
   const s = data.scene; SCN.name = data.name || "Untitled"; SCN.objects = s.objects || []; SCN.world = Object.assign(WORLD_DEF(), s.world || {}); SCN.camera = s.camera; SCN.start = s.start || 1; SCN.end = s.end || 120; SCN.fps = s.fps || 24; SCN.frame = s.frame || 1;
   await decodeStored(SCN.objects.map(o => o.photo || (o.asset && o.asset.input) || o.part || o.ref || {}));
   SEL.clear(); ACTIVE = null; rebuildAll(); applyWorld();
@@ -2375,6 +2528,9 @@ function propsData(F, o) {
     F.sec("Surface noise"); const nz = p.noise || {};
     F.num("Amount", num(nz.amount, 0), v => set("noise", v ? Object.assign({}, nz, { amount: v }) : null), 0.01); if (nz.amount) { F.num("Scale", num(nz.scale, 2), v => set("noise", Object.assign({}, nz, { scale: v })), 0.5); F.num("Seed", num(nz.seed, 1), v => set("noise", Object.assign({}, nz, { seed: Math.round(v) })), 1); F.chk("Ridged", nz.ridged, v => set("noise", Object.assign({}, nz, { ridged: v }))); }
   }
+  if (o.clay) { const c = o.clay, S = c.spec, amt = (k, l) => F.num(l, num(S[k] && S[k].amount, 0), v => { S[k] = Object.assign({}, S[k], { amount: clamp(v, 0, 1) }); queueSave(); }, 0.05);
+    F.sec("Clay"); F.note(`${S.parts.length} parts: ${S.parts.map(p => p.name || "part").join(", ")}`); amt("dirt", "Dirt in the gaps"); amt("wear", "Worn edges"); F.sel("Quality", [["draft", "Draft (7k triangles)"], ["game", "Game (14k)"], ["high", "High (30k)"]], c.quality, v => { c.quality = v; queueSave(); });
+    F.btns([["Make it again from the clay", async () => { pushUndo(); try { await makeClay(o.name, S, { quality: c.quality, height: c.height, into: o }); renderProps(); } catch (e) { toast(e.message); } }]]); F.note("Making it again removes any strokes you added by hand. Ctrl+Z brings them back."); }
   if (o.kind === "mesh") { const g = RT.get(o.id) && RT.get(o.id).base; F.sec("Mesh"); if (g) F.note(`${g.attributes.position.count.toLocaleString()} vertices · ${triOf(g).toLocaleString()} triangles (base, before modifiers)`);
     F.btns([["Subdivide base ×1", () => { pushUndo(); const rt = RT.get(o.id); o.mesh = encodeMesh(loopSubdivide(rt.base, false)); rebuild(o); renderProps(); }], ["Smooth base", () => { pushUndo(); const g2 = RT.get(o.id).base.clone(); laplacian(g2, 0.5, 4); o.mesh = encodeMesh(g2); rebuild(o); renderProps(); }]]); }
   if (o.kind === "photo3d") { const ph = o.photo, set = (k, v) => { ph[k] = v; rebuild(o); renderProps(); }; F.sec("Photo → 3D");
@@ -2419,6 +2575,9 @@ function setMode(m) {
   if (m === MODE) return;
   if (m === "sculpt") { if (!enterSculpt()) { $("#modeSel").value = "object"; return; } }
   else exitSculpt();
+  modeUI();
+}
+function modeUI() {
   $("#modeSel").value = MODE; $("#sculptBar").style.display = MODE === "sculpt" ? "" : "none"; $("#objBar").style.display = MODE === "object" ? "" : "none"; if (VP.ring) VP.ring.visible = false;
 }
 function toggleCamView(on) { THROUGH_CAM = on == null ? !THROUGH_CAM : on; if (THROUGH_CAM && !activeCamObj()) { THROUGH_CAM = false; toast("Add a camera first (Add → Camera)"); } $("#camBtn").classList.toggle("on", THROUGH_CAM); }
@@ -2437,7 +2596,7 @@ function initShortcuts() {
     if (ctrl && k === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if (ctrl && k === "y") { e.preventDefault(); redo(); return; }
     if (ctrl && k === "s") { e.preventDefault(); saveProjectFile(); return; }
-    if (MODE === "sculpt") { if (k === "tab" || e.key === "Escape") { e.preventDefault(); setMode("object"); } if (k === "f") SC.radius = clamp(SC.radius * (e.shiftKey ? 0.8 : 1.25), 0.02, 0.8); return; }
+    if (MODE === "sculpt") { if (k === "tab" || e.key === "Escape") { e.preventDefault(); setMode("object"); } if (k === "f" || k === "[" || k === "]") { SC.radius = clamp(SC.radius * (e.shiftKey || k === "[" ? 0.8 : 1.25), 0.02, 0.8); $("#bRad").value = Math.round(SC.radius * 100); } if (k === "x") $("#bSym").click(); const n = "1234567890-".indexOf(k); if (n >= 0 && !ctrl) { const b = document.querySelectorAll("[data-brush]")[n]; if (b) b.click(); } return; }
     if (k === "tab") { e.preventDefault(); if (byId(ACTIVE)) setMode("sculpt"); return; }
     if (k === "g" || k === "w") setGizmoMode("translate"); else if (k === "r" || k === "e") setGizmoMode("rotate"); else if (k === "s" && !e.shiftKey) setGizmoMode("scale");
     else if (k === "x" || e.key === "Delete") deleteSel(); else if (k === "d" && e.shiftKey) duplicateSel(); else if (k === "i") { const o = byId(ACTIVE); if (o) { pushUndo(); insertKey(o); drawTimeline(); renderOutliner(); toast("Keyframe at " + SCN.frame); } }
@@ -2529,7 +2688,8 @@ function meshData(g, baseM) {
 function matData(mat, preset, texReg) {
   const c = mat.color || new THREE.Color(1, 1, 1), e = mat.emissive || new THREE.Color(0, 0, 0), glass = ["glass", "water", "ice"].includes(preset);
   const d = { c: [c.r, c.g, c.b].map(r5), r: r5(mat.roughness == null ? 0.5 : mat.roughness), m: r5(mat.metalness || 0), cc: r5(mat.clearcoat || 0), op: glass ? 1 : r5(mat.opacity == null ? 1 : mat.opacity), tr: glass ? 1 : 0, e: [e.r, e.g, e.b].map(r5), es: r5((mat.emissiveIntensity || 0) * (e.r + e.g + e.b > 0 ? 1 : 0)), vcol: !!mat.vertexColors };
-  const img = mat.map && mat.map.image; if (img && img.width) { let k = texReg.get(img); if (!k) { k = "tex" + (texReg.size + 1); texReg.set(img, k); } d.tex = k; d.rep = [r5(mat.map.repeat.x), r5(mat.map.repeat.y)]; }
+  const reg = img => { let k = texReg.get(img); if (!k) { k = "tex" + (texReg.size + 1); texReg.set(img, k); } return k; }, img = mat.map && mat.map.image; if (img && img.width) { d.tex = reg(img); d.rep = [r5(mat.map.repeat.x), r5(mat.map.repeat.y)]; }
+  if (mat.roughnessMap && mat.normalMap) { d.nrm = reg(mat.normalMap.image); d.orm = reg(mat.roughnessMap.image); if (mat.emissiveMap) d.glow = reg(mat.emissiveMap.image); }
   return d;
 }
 function blenderScript(list) {
@@ -2650,6 +2810,26 @@ def material(name, d):
         vc.layer_name = "Col"
         vc.location = (-400, 250)
         nt.links.new(vc.outputs["Color"], b.inputs["Base Color"])
+    def tex(key, y, data=True):
+        n = nt.nodes.new("ShaderNodeTexImage")
+        n.image = image(key)
+        if data:
+            n.image.colorspace_settings.name = "Non-Color"
+        n.location = (-700, y)
+        return n
+    if d.get("nrm"):
+        nm = nt.nodes.new("ShaderNodeNormalMap")
+        nm.location = (-350, -350)
+        nt.links.new(tex(d["nrm"], -350).outputs["Color"], nm.inputs["Color"])
+        nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])
+        sp = nt.nodes.new("ShaderNodeSeparateColor")
+        sp.location = (-350, -50)
+        nt.links.new(tex(d["orm"], -50).outputs["Color"], sp.inputs["Color"])
+        nt.links.new(sp.outputs["Green"], b.inputs["Roughness"])
+        nt.links.new(sp.outputs["Blue"], b.inputs["Metallic"])
+    if d.get("glow"):
+        ec = b.inputs.get("Emission Color") or b.inputs.get("Emission")
+        nt.links.new(tex(d["glow"], -650, False).outputs["Color"], ec)
     MATS[key] = m
     return m
 
@@ -2996,8 +3176,8 @@ function addLibItem(item, silent) {
 }
 function renderLibrary() {
   const g = $("#libGrid"); if (!g) return; g.innerHTML = "";
-  if (!LIB.length) g.innerHTML = '<p class="pnote">Pictures, textures, sprite sheets and videos Claude makes appear here. Click one to preview, download, or apply a texture to the selected object.</p>';
-  LIB.forEach(l => { const b = document.createElement("button"); b.className = "tile"; b.innerHTML = `<img alt=""><b></b><small></small>`; b.querySelector("img").src = l.thumb; b.querySelector("b").textContent = l.name; b.querySelector("small").textContent = l.kind; b.onclick = () => openLibItem(l); g.appendChild(b); });
+  if (!LIB.some(l => !l.hide)) g.innerHTML = '<p class="pnote">Pictures, textures, sprite sheets and videos Claude makes appear here. Click one to preview, download, or apply a texture to the selected object.</p>';
+  LIB.filter(l => !l.hide).forEach(l => { const b = document.createElement("button"); b.className = "tile"; b.innerHTML = `<img alt=""><b></b><small></small>`; b.querySelector("img").src = l.thumb; b.querySelector("b").textContent = l.name; b.querySelector("small").textContent = l.kind; b.onclick = () => openLibItem(l); g.appendChild(b); });
 }
 function openLibItem(l) {
   const body = document.createElement("div"), cv = document.createElement("canvas"); cv.className = "shot"; body.appendChild(cv); let timer = null;
@@ -3038,11 +3218,11 @@ function sceneSummary(max = 160) {
     if (rt) { const b = new THREE.Box3().setFromObject(rt.node); if (!b.isEmpty()) { s.world_size = b.getSize(V).toArray().map(r3); s.world_min_y = r3(b.min.y); } }
     if (o.part) { if (o.part.material) s.material = o.part.material; if (o.part.color) s.color = o.part.color; if (o.part.texture) s.texture = o.part.texture.pattern || o.part.texture.image_id; }
     if (o.mods && o.mods.length) s.modifiers = o.mods.map(m => { const c = Object.assign({}, m); if (c.target) c.target = (byId(c.target) || {}).name || c.target; if (c.on !== false) delete c.on; return c; });
-    if (o.keys && o.keys.length) s.keyframes = o.keys.map(k => k.f); if (o.hidden) s.hidden = true; if (o.render === false) s.render = false;
+    if (o.keys && o.keys.length) s.keyframes = o.keys.map(k => k.f); if (o.hidden) s.hidden = true; if (o.render === false) s.render = false; if (o.clay) s.clay_parts = o.clay.spec.parts.map(p => p.name);
     if (o.kind === "light") s.light = o.light; if (o.kind === "camera") s.lens = o.cam.lens; if (o.kind === "asset") s.asset = o.asset.tool; if (o.kind === "photo3d") s.photo = { front: o.photo.front_image_id, side: o.photo.side_image_id, height: o.photo.height };
     const w = rt && [rt.error, ...(rt.warn || [])].filter(Boolean).join("; "); if (w) s.warning = w; return s;
   });
-  return JSON.stringify({ objects: list, more_objects: SCN.objects.length > max ? SCN.objects.length - max : undefined, total_triangles: triTotal(), frame_range: [SCN.start, SCN.end], fps: SCN.fps, active_camera: (byId(SCN.camera) || {}).name, world: SCN.world.lighting, selected: [...SEL].map(id => (byId(id) || {}).name), uploads: uploads.map(u => `${u.id} ${u.w}×${u.h}`), library: LIB.map(l => `${l.id} ${l.kind} "${l.name}"`) });
+  return JSON.stringify({ objects: list, more_objects: SCN.objects.length > max ? SCN.objects.length - max : undefined, total_triangles: triTotal(), frame_range: [SCN.start, SCN.end], fps: SCN.fps, active_camera: (byId(SCN.camera) || {}).name, world: SCN.world.lighting, selected: [...SEL].map(id => (byId(id) || {}).name), uploads: uploads.map(u => `${u.id} ${u.w}×${u.h}`), library: LIB.filter(l => !l.hide).map(l => `${l.id} ${l.kind} "${l.name}"`) });
 }
 
 /* ---------- Claude tools ---------- */
@@ -3095,6 +3275,12 @@ function buildTools() {
         resolveBooleans(batch); made.forEach(o => { if ((o.mods || []).some(m => m.type === "boolean")) buildObject(o); }); sceneChanged();
         const warn = made.map(o => { const rt = RT.get(o.id); const w = [rt.error, ...(rt.warn || [])].filter(Boolean); return w.length ? `${o.name}: ${w.join("; ")}` : null; }).filter(Boolean);
         return `Added ${made.length}: ` + made.map(o => `${o.name} (${dimsOf(o)})`).join(", ") + (warn.length ? `. WARNINGS: ${warn.join(" | ")}` : ""); }, "Building geometry"),
+    T("sculpt", "Sculpt an organic or weathered model from strokes of clay (creatures, characters, armour, rocks, trees, cloth, old wood, stone, props) and bake it into one game-ready mesh with colour, normal, roughness, metal and glow textures. Takes 10 to 60 seconds. Pass name + parts to make one. Pass the name of an existing sculpt with parts to change it: a part with the same name is replaced, a new name is added, remove_parts deletes. Pass only the name to read its clay back. See Sculpting in the instructions for the stroke format.",
+      { type: "object", properties: { name: { type: "string" }, parts: { type: "array", items: { type: "object", properties: { name: { type: "string" }, strokes: { type: "array", items: { type: "object" } } } }, description: "[{ name, strokes: [stroke, …], blend, mirror, …defaults for its strokes }]" }, remove_parts: { type: "array", items: { type: "string" } }, height: { type: "number", description: "finished height in metres; leave out to keep the size you sculpted" }, quality: { type: "string", enum: ["draft", "game", "high"] }, position: vec3("where its feet stand, metres"), rotation: vec3("degrees"), dirt: { type: "object", description: "{ color, amount 0-1 } settles in the gaps" }, wear: { type: "object", description: "{ color, amount 0-1 } bares the edges" }, moss: { type: "object", description: "{ color, amount 0-1 } grows on top" } }, required: ["name"] },
+      async input => { const old = findObjs(input.name).find(o => o.clay); if (!input.parts && !input.remove_parts && !input.height && !input.quality && !input.dirt && !input.wear && !input.moss) { if (!old) throw new Error(`no sculpt called ${input.name}; pass parts to make one`); return JSON.stringify(Object.assign({}, old.clay.spec, { quality: old.clay.quality })); }
+        const spec = old ? JSON.parse(JSON.stringify(old.clay.spec)) : { name: input.name, parts: [] }, gone = new Set(input.remove_parts || []); spec.parts = spec.parts.filter(p => !gone.has(p.name)); (input.parts || []).forEach(p => { const i = spec.parts.findIndex(x => x.name && x.name === p.name); if (i >= 0) spec.parts[i] = p; else spec.parts.push(p); }); ["dirt", "wear", "moss"].forEach(k => { if (input[k]) spec[k] = input[k]; });
+        const r = await makeClay(input.name, spec, { quality: input.quality || (old && old.clay.quality), height: input.height || (old && old.clay.height), position: input.position, rotation: input.rotation, into: old }); if (old && (input.position || input.rotation)) { editOne(old, { position: input.position, rotation: input.rotation }); syncNode(old); } select(r.o.id);
+        return `${old ? "Changed" : "Sculpted"} "${r.o.name}" (${dimsOf(r.o)}), ${r.tris.toLocaleString()} triangles baked from ${r.dense.toLocaleString()}. Parts: ${spec.parts.map(p => p.name).join(", ")}`; }, "Sculpting"),
     T("edit_objects", "Change existing objects by name (or 'prefix*' for many): transform (absolute, or move = relative offset), any shape/material field (null removes it), modifiers (replaces the whole stack), parent, new_name, visibility. Returns the new sizes.",
       { type: "object", properties: { edits: { type: "array", items: { type: "object", properties: Object.assign(OBJ_PROPS(), { new_name: { type: "string" }, move: vec3("relative offset, metres") }), required: ["name"] } } }, required: ["edits"] },
       input => { const done = [], missing = [], batch = new Set(); (input.edits || []).forEach(e => { const list = findObjs(e.name); if (!list.length) { missing.push(e.name); return; } list.forEach(o => { editOne(o, e); batch.add(o.id); done.push(o); }); });
@@ -3161,6 +3347,16 @@ Metres, Y is up, the ground is y = 0, the front faces +Z. Every primitive is 1 u
 6. Light and camera: every finished scene needs a camera (shape "camera", target [x,y,z], lens 35-85) and good lighting: set_world lighting studio/day/sunset/night, plus key/fill/rim lights (point/spot/sun lights, power in watts: 300-2000 for point/spot, strength 2-5 for sun, aimed with target). Ground the model on a floor plane or terrain.
 7. Animation (if asked): animate with keyframes; turntables, opening doors, moving parts.
 Quality bar: use many parts (30-200 for hero objects), real proportions, bevels, subdivision for smooth forms, seams/screws/trims/labels as separate small parts, believable materials. Name everything clearly; the person sees an outliner like Blender's.
+
+## Sculpting (the sculpt tool)
+Use it for anything grown, carved, forged, sewn or worn: creatures, people, armour, cloth, rocks, trees, bones, old wood and stone, fantasy props. Use primitives with modifiers for clean machined shapes. Both can stand in one scene.
+A sculpt is a list of parts; a part is a list of strokes. Strokes in one part melt together (blend, metres, 0.01-0.08); parts sit against each other with a clean seam, so give skin, cloth, metal and straps a part each.
+- One shape per stroke: ball:[x,y,z] + r (number or [rx,ry,rz]) | box:[x,y,z] + size:[w,h,d], round, taper | cyl:[x,y,z] + r, r2, h, round, sides | ring:[x,y,z] + R, r | path:[[x,y,z],…] + r:[radius at each point] (limbs, horns, ropes, fingers), flat:[side,up] for straps and blades | lathe:[[radius,y],…] + at | cut:[[x,y],…] + depth, round, edge, at (flat outlines: blades, plates, wings).
+- Placing: rot:[x,y,z] degrees; mirror:true copies to the other side of x = 0; copies:{n, axis, angle} or {n, step:[x,y,z]}.
+- Using: op "add" | "carve" (cut away) | "keep" | "layer" (a skin of thickness thick over what is there: armour, cloth) | "groove" | "paint" (colour only). shell for hollow things, slice:[[nx,ny,nz,d]] for clean cuts.
+- Surface: color, color2 + vary, rough 0-1, metal 0-1, glow; detail:[{type ${Sculpt.details.join("|")}, scale (higher is finer), amount (metres of depth, 0.001-0.02), axis, tint, tintAmount}]. Two or three details of different size on every surface are what make it look real.
+- Work big to small: 5-15 strokes for the mass and silhouette, then secondary forms (muscle, folds, plates), then small parts (rivets, straps, teeth, stitches), then detail. Make the silhouette readable. People are 7 to 7.5 heads tall. Give hero models 40-200 strokes. Finish with dirt (dark, amount 0.4-0.7) and wear (light, 0.3-0.5).
+Example: {name:"Old bollard", parts:[{name:"stone", blend:0.03, color:"#7d7a72", rough:0.9, strokes:[{cyl:[0,0.35,0], r:0.16, r2:0.13, h:0.7, round:0.03, detail:[{type:"cracks", scale:5, amount:0.008},{type:"noise", scale:18, amount:0.004}]},{ball:[0,0.74,0], r:[0.15,0.1,0.15]}]},{name:"iron", color:"#3b3a3c", metal:1, rough:0.5, strokes:[{ring:[0,0.55,0], R:0.15, r:0.02},{ball:[0,0.55,0.17], r:0.025, copies:{n:6, axis:"y", angle:360}}]}], dirt:{color:"#1a140d", amount:0.6}, wear:{color:"#b5b0a4", amount:0.4}}
 
 ## Photos (uploads have ids image_1, image_2…, you can see them when attached)
 - For an EXACT copy of a photographed object use photo_to_3d (front photo, plus side photo when available: carves the true volume and projects the photo as texture). Then improve it: add missing parts, set the material, add modifiers (smooth, subdivision) or parent it to a group.
@@ -3287,6 +3483,7 @@ function wireUI() {
   const item = (parent, label, fn) => { const b = document.createElement("button"); b.textContent = label; b.onclick = fn; parent.appendChild(b); };
   const hdr = (parent, t) => { const h = document.createElement("div"); h.className = "ddh"; h.textContent = t; parent.appendChild(h); };
   hdr(addMenu, "Mesh"); SHAPES3D.forEach(s => item(addMenu, "▲ " + s[0].toUpperCase() + s.slice(1), () => addPrimitive(s)));
+  hdr(addMenu, "Sculpt"); item(addMenu, "● Clay ball to sculpt", addClayBall); SCULPTS.forEach((s, i) => item(addMenu, "◆ " + s.name, () => addClaySample(i)));
   hdr(addMenu, "Light & camera"); [["point_light", "💡 Point light"], ["spot_light", "🔦 Spot light"], ["sun_light", "☀ Sun"]].forEach(([s, l]) => item(addMenu, l, () => { pushUndo(); const o = createObject({ shape: s, position: [1.5, 2.5, 1.5], target: [0, 0, 0] }); sceneChanged(); select(o.id); }));
   item(addMenu, "🎥 Camera (from current view)", () => { pushUndo(); const o = createObject({ shape: "camera", position: VP.cam.position.toArray().map(r3), target: VP.orbit.target.toArray(), lens: 50 }); SCN.camera = o.id; sceneChanged(); select(o.id); });
   item(addMenu, "✛ Empty (group)", () => { pushUndo(); const o = createObject({ shape: "empty", position: VP.orbit.target.toArray().map(r3) }); sceneChanged(); select(o.id); });
@@ -3298,7 +3495,7 @@ function wireUI() {
   item(fm, "Open project (.json)…", () => $("#openFile").click()); item(fm, "Save project (Ctrl+S)", () => saveProjectFile());
   hdr(fm, "Output"); item(fm, "Export… (GLB, Blender, OBJ, STL…)", () => openExport()); item(fm, "Render image (F12)", () => doRenderImage()); item(fm, "Render animation", () => doRenderAnim());
   hdr(fm, "Edit"); item(fm, "Undo (Ctrl+Z)", undo); item(fm, "Redo (Ctrl+Shift+Z)", redo);
-  const help = $("#menu-help"); help.innerHTML = `<div class="help"><b>Viewport</b> left-drag orbit · right-drag pan · wheel zoom · click select · Shift+click multi<br><b>Transform</b> G/W move · R/E rotate · S scale · X delete · Shift+D duplicate · H hide · A all<br><b>View</b> 1 front · 3 right · 7 top (Ctrl = opposite) · 0 camera · F frame selected · Home all<br><b>Animation</b> I insert key · Space play<br><b>Sculpt</b> Tab enter/exit · Ctrl invert · F / Shift+F brush size<br><b>File</b> Ctrl+S save · Ctrl+Z / Ctrl+Shift+Z undo/redo</div>`;
+  const help = $("#menu-help"); help.innerHTML = `<div class="help"><b>Viewport</b> left-drag orbit · right-drag pan · wheel zoom · click select · Shift+click multi<br><b>Transform</b> G/W move · R/E rotate · S scale · X delete · Shift+D duplicate · H hide · A all<br><b>View</b> 1 front · 3 right · 7 top (Ctrl = opposite) · 0 camera · F frame selected · Home all<br><b>Animation</b> I insert key · Space play<br><b>Sculpt</b> Tab enter/exit · 1-9, 0, - pick a brush · [ ] size · Shift smooth · Ctrl push in · X mirror · Alt+drag orbit<br><b>File</b> Ctrl+S save · Ctrl+Z / Ctrl+Shift+Z undo/redo</div>`;
   document.querySelectorAll("[data-gz]").forEach(b => b.onclick = () => setGizmoMode(b.dataset.gz));
   document.querySelectorAll("[data-shade]").forEach(b => b.onclick = () => setShading(b.dataset.shade));
   document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => frameView(null, b.dataset.view));
@@ -3309,7 +3506,10 @@ function wireUI() {
   $("#modeSel").onchange = e => setMode(e.target.value);
   document.querySelectorAll("[data-brush]").forEach(b => b.onclick = () => { SC.brush = b.dataset.brush; document.querySelectorAll("[data-brush]").forEach(x => x.classList.toggle("on", x === b)); });
   $("#bRad").oninput = e => SC.radius = e.target.value / 100; $("#bStr").oninput = e => SC.strength = e.target.value / 100; $("#bInv").onchange = e => SC.invert = e.target.checked;
-  $("#bDetail").onclick = () => { const o = byId(ACTIVE); if (!o) return; pushUndo(); const g = loopSubdivide(RT.get(o.id).base, false); if (triOf(g) > 2e6) return toast("Already very dense"); o.mesh = encodeMesh(g); buildObject(o); SC.nb = neighbours(RT.get(o.id).base); SC.dirty = false; toast(`${triOf(g).toLocaleString()} triangles`); };
+  $("#bDetail").onclick = () => { const o = byId(ACTIVE); if (!o || !SC.W) return; const g0 = RT.get(o.id).base; if (triOf(g0) > 4e5) return toast("Already very dense for the brushes"); sculptReplace(loopSubdivide(g0, false)); toast(`${triOf(RT.get(o.id).base).toLocaleString()} triangles`); };
+  $("#bRes").oninput = e => SC.res = +e.target.value; $("#bSym").onchange = e => SC.sym = e.target.checked; $("#bClear").onclick = () => sculptMask(() => 0);
+  let sure = 0; $("#bRemesh").onclick = () => { const o = byId(ACTIVE); if (!o || !SC.W) return; if (o.part && o.part.maps && Date.now() - sure > 6000) { sure = Date.now(); return toast("Remesh removes this model's painted textures. Press it again to go ahead."); }
+    sculptInfo("Remeshing…"); setTimeout(() => { try { const g = voxelRemesh(RT.get(o.id).base, SC.res || 110); if (triOf(g) < 20) throw new Error("nothing solid to remesh"); if (o.part) delete o.part.maps; delete o.clay; sculptReplace(g); } catch (e) { sculptInfo(); toast(e.message); } }, 40); };
   $("#bDone").onclick = () => setMode("object");
   document.querySelectorAll("#walkPad button").forEach(b => { const k = b.dataset.k; b.addEventListener("pointerdown", e => { VP.keys[k] = 1; b.setPointerCapture(e.pointerId); }); ["pointerup", "pointercancel", "pointerleave"].forEach(ev => b.addEventListener(ev, () => VP.keys[k] = 0)); });
   // timeline
@@ -3337,11 +3537,11 @@ function wireUI() {
 }
 let PHOTO_ACTION = null;
 function welcome() {
-  addMsg("assistant", "I'm your 3D artist. Tell me what to build, like \"a photoreal leather armchair\", \"a low-poly sci-fi crate with bevelled edges\", \"a 3-bedroom bungalow\" or \"animate the door opening\", and I'll model it in the scene with real modifiers, materials, lights and a camera.\n\nAttach a photo (📎, drop or paste) and I can carve an exact 3D copy from it (add a side photo for true depth), or model a clean editable version.\n\nEverything stays editable: select objects, use the gizmo, change modifiers and materials on the right, sculpt (Tab), animate on the timeline, then File → Export for GLB, Blender (.blend), OBJ, STL and more.");
+  addMsg("assistant", "I'm your 3D artist. Tell me what to build, like \"a photoreal leather armchair\", \"a low-poly sci-fi crate with bevelled edges\", \"a 3-bedroom bungalow\" or \"animate the door opening\", and I'll model it in the scene with real modifiers, materials, lights and a camera.\n\nAttach a photo (📎, drop or paste) and I can carve an exact 3D copy from it (add a side photo for true depth), or model a clean editable version.\n\nFor creatures, characters and worn props, ask me to sculpt it: \"sculpt a mossy stone golem\". Add → Sculpt has six ready ones.\n\nEverything stays editable: select objects, use the gizmo, change modifiers and materials on the right, sculpt with eleven brushes (Tab), animate on the timeline, then File → Export for GLB, Blender (.blend), OBJ, STL and more.");
 }
 async function boot() {
   initViewport(); initShortcuts(); wireUI(); welcome(); setGizmoMode("translate"); setShading("material");
-  let loaded = false; try { const s = localStorage.getItem(STORE4); if (s) { await loadProject(JSON.parse(s), true); loaded = SCN.objects.length > 0; } } catch (e) { console.warn(e); }
+  let loaded = false; try { const s = (await dbGet().catch(() => null)) || localStorage.getItem(STORE4); if (s) { await loadProject(JSON.parse(s), true); loaded = SCN.objects.length > 0; } } catch (e) { console.warn(e); }
   if (!loaded) { SCN.name = "Showcase"; showcase(); applyWorld(); frameView(null, "persp"); $("#projName").value = SCN.name; }
   renderLibrary(); renderProps(); setFrame(SCN.frame || 1);
   const use = window.claude && window.claude.use; setStatus("warn", "Connecting…");
