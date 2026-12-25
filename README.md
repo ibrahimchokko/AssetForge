@@ -18,7 +18,7 @@ Describing a model in words uses Claude, and that only works when the app runs a
 
 **From clay data.** A model can also be written as a list of strokes, such as balls, paths, boxes and rings that melt together or carve each other away. `sculpt.js` turns that into a dense mesh. It then makes a light copy for games, unwraps it, and bakes the detail into colour, normal, roughness, metal and glow textures. Claude uses the same format through the `sculpt` tool. Add → Sculpt has six ready examples.
 
-A game-quality model has about 14,000 triangles and 1024 px textures. Making one took between 34 and 63 seconds on a laptop with a Core i3-10110U.
+A game-quality model has about 14,000 triangles and 1024 px textures. Making one took between 34 and 89 seconds on a laptop with a Core i3-10110U.
 
 ## Files
 
