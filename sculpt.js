@@ -283,7 +283,8 @@ function unwrap(pos, idx, size, texture = 1024, pad = 4) {
     laid.push({ keep, map: new Map(Q.map(p => [p[0], [p[1] - a0, p[2] - b0]])), w: wd, h: ht }); }
   // Pack the pieces on a skyline, trying smaller scales until everything fits.
   laid.sort((a, b) => b.h - a.h || b.w - a.w); let scale = texture / sqrt(area) * .98; const fit = k => { const sky = new Int32Array(texture); for (const c of laid) { const w = Math.ceil(c.w * k) + pad * 2, h = Math.ceil(c.h * k) + pad * 2; if (w > texture) return false; let by = BIG, bx = 0; for (let x = 0; x + w <= texture; x += 2) { let y = 0; for (let i = x; i < x + w; i++) if (sky[i] > y) { y = sky[i]; if (y >= by) break; } if (y < by) { by = y; bx = x; } } if (by + h > texture) return false; for (let i = bx; i < bx + w; i++) sky[i] = by + h; c.x = bx + pad; c.y = by + pad; } return true; };
-  while (!fit(scale)) scale *= .965;
+  // Hundreds of tiny pieces can never fit with wide gaps between them, so narrow the gaps rather than shrink for ever.
+  const first = scale; while (!fit(scale)) { scale *= .965; if (scale < first * .35 && pad > 1) { pad--; scale = first; } if (scale < first * .02) throw new Error("This sculpt has too many tiny separate pieces for its texture. Use a larger texture or fewer pieces."); }
   const oP = [], oU = [], oI = new Uint32Array(nt * 3), src = []; let ti = 0, oc = []; laid.forEach((c, ci) => { const m = new Map(); for (const t of c.keep) for (let e = 0; e < 3; e++) { const i = idx[t * 3 + e]; if (!m.has(i)) { m.set(i, src.length); src.push(i); const q = c.map.get(i); oU.push((c.x + q[0] * scale) / texture, (c.y + q[1] * scale) / texture); oP.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); } oI[ti++] = m.get(i); } });
   return { position: new Float32Array(oP), uv: new Float32Array(oU), index: oI.slice(0, ti), from: new Uint32Array(src), charts: laid.length, scale };
 }

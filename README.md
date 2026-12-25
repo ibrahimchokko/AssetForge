@@ -2,6 +2,8 @@
 
 A 3D studio that runs in a browser tab: modelling, sculpting, materials, animation, and export to GLB, OBJ, STL, PLY, DAE, USDZ and Blender.
 
+**Try it online: https://asset-forge-studio.vercel.app**
+
 ## Run it
 
 There is no build step. Serve the folder and open it:
